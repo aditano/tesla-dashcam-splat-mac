@@ -23,10 +23,10 @@ struct ContentView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("DashSplat")
-                    .font(.system(size: 22, weight: .semibold, design: .default))
+                Text("Tesla Dashcam Splat for Mac")
+                    .font(.system(size: 18, weight: .semibold, design: .default))
                     .tracking(-0.5)
-                Text("TeslaCam → 3D Gaussian Splat")
+                Text("TeslaCam to 3D Gaussian Splats")
                     .font(.system(size: 12))
                     .foregroundStyle(Color(white: 0.55))
             }

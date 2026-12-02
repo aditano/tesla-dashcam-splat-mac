@@ -1,7 +1,8 @@
-# DashSplat (Mac): fast, high-quality methods for TeslaCam to 3D Gaussian splats
+# Tesla Dashcam Splat for Mac: fast methods notes for TeslaCam to 3D Gaussian splats
 
 Date: 2026-11-23 (ET). Author: Grok Bot (Bill, engineering) for Anthony.
 Repo reviewed: github.com/aditano/tesla-dashcam-splat-mac @ 69086ac (event grouping, SEI to ENU poses, MapAnything MLX, OpenSplat Metal, seeded fallback, motion-blob mask fallback, dynamics stubbed).
+**Implementation note (2026-12-02):** shipped `main` uses official MapAnything **PyTorch** (`facebookresearch/map-anything` 1.1.4 on MPS/CPU), not mlx-vlm. MLX mentions below are historical research. Quality claims below were research targets, not CI-validated results.
 Extends: /workspace/splat-ref/2026-11-22-dashcam-splat-ai-methods.md (Tesla Reality View vs generative splatting, depth model survey, feed-forward driving models such as DGGT). That material is not repeated here.
 
 Rules used: every claim has a live URL checked on 2026-11-23. Licenses were read from the GitHub API or the model card on 2026-11-23. Timing numbers are quoted from their source with the hardware named. Anything I computed myself is labelled "estimate". Nothing here was run on Anthony's Mac.

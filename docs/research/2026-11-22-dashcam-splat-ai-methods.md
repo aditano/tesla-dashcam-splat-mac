@@ -2,6 +2,7 @@
 
 Date: 2026-11-22 (ET). Repo: aditano/tesla-dashcam-splat (main at a6bab62, Round 3). Live: https://aditano.github.io/tesla-dashcam-splat/
 Scope: research only, no code changes.
+**Implementation note (2026-12-02):** Tesla Dashcam Splat for Mac (`tesla-dashcam-splat-mac`) ships MapAnything via official **PyTorch** on MPS/CPU. MLX MapAnything paths discussed below were not the final backend.
 
 Current pipeline (for reference): SEI telemetry (GPS, heading, speed) gives rig poses -> Depth Anything V2 Small (`onnx-community/depth-anything-v2-small`, transformers.js, WebGPU or WASM) per frame -> metric scale from camera height plus odometry -> back-project to gaussians -> fuse -> short consensus refine -> Spark renderer. Dynamic objects: YOLOv8n plus IoU tracker as clusters. Offline path: `tools/sei_to_transforms.py` plus gsplat.
 

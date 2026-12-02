@@ -1,7 +1,7 @@
 [project]
 name = "dashsplat"
 version = "0.1.0"
-description = "TeslaCam → 3D Gaussian Splat pipeline for Apple Silicon"
+description = "Tesla Dashcam Splat for Mac: TeslaCam to 3D Gaussian Splat pipeline for Apple Silicon"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",

@@ -17,7 +17,7 @@ SwiftUI app (DashSplat)  ──subprocess──►  dashsplat CLI (uv Python env
     │                                         ├─ color_match.py    per-camera affine to front
     │                                         ├─ ego_vehicle.py    path-following GLB proxy (swap-ready)
     │                                         ├─ masks/            ego + skyseg + RF-DETR movers
-    │                                         ├─ mapanything.py    MLX MapAnything (Apache; NC opt-in)
+    │                                         ├─ mapanything.py    PyTorch MapAnything (Apache, NC opt-in)
     │                                         ├─ trainers/         Brush (default) | msplat | seeded
     │                                         └─ bench.py          held-out proxy PSNR + stage timings
     ▼
@@ -48,29 +48,29 @@ No modes picker beyond this flow:
 | Preview | ~1 / 3 m | 60 | 2500 | 300k | ~2 min / 1-min event |
 | Full | ~1 / 1 m | 300 | 7000 | 1M | ~10–15 min / 1-min event |
 
-ETA priors are labeled estimates; base chips are slower. The UI shows stage progress + remaining-time estimate. Route tiles are ~100 m with 20 m overlap.
+ETA priors are labeled estimates. Base chips are slower. The UI shows stage progress + remaining-time estimate. Route tiles are ~100 m with 20 m overlap.
 
 ## MapAnything
 
-Default: [`mlx-community/map-anything-apache-fp16`](https://huggingface.co/mlx-community/map-anything-apache-fp16) (Apache-2.0).
+Default backend: official PyTorch package [`facebookresearch/map-anything`](https://github.com/facebookresearch/map-anything) **1.1.4** (`3d10cf7`) with HF weights [`facebook/map-anything-apache`](https://huggingface.co/facebook/map-anything-apache) (Apache-2.0). Device preference is MPS, then CUDA, then CPU (`mapanything_torch_device()`). The optional `mlx` extra is legacy. mlx-vlm has no MapAnything model.
 
-Always passes HW3 intrinsics + SEI poses when available, 16-view windows mixing all 4 cameras, confidence filtering, per-tile init cloud. CC BY-NC weights are an **off-by-default** personal-use toggle (`--nc-mapanything`).
+Always passes HW3 intrinsics + SEI poses when available, 16-view windows mixing all 4 cameras, confidence filtering, per-tile init cloud. CC BY-NC weights are an **off-by-default** personal-use toggle (`--nc-mapanything`). When the package is missing, geometry falls back to a loud synthetic flat-plane pointmap.
 
 ## Masks
 
 1. Fixed per-camera HW3 ego-car masks  
-2. Sky via `skyseg-coreml` (MIT) when available; geometric fallback otherwise  
-3. Moving objects via RF-DETR (Apache-2.0); parked cars kept static  
+2. Sky via `skyseg-coreml` (MIT) when available. Geometric fallback otherwise.  
+3. Moving objects via RF-DETR (Apache-2.0). Parked cars kept static.  
 
 No ultralytics / AGPL YOLO.
 
 ## HW3 / HW4
 
-See [HW3.md](HW3.md). Auto-detect: four cams ⇒ HW3; pillars present ⇒ HW4. Intrinsics/extrinsics in `cameras.py` are labeled approximations.
+See [HW3.md](HW3.md). Auto-detect: four cams ⇒ HW3. Pillars present ⇒ HW4. Intrinsics/extrinsics in `cameras.py` are labeled approximations.
 
 ## Apple Silicon acceleration
 
-`dashsplat doctor` reports chip, RAM (`hw.memsize`), MLX device, Core ML compute units (`all` = ANE+GPU), Metal, VideoToolbox. Decode prefers `ffmpeg -hwaccel videotoolbox` with parallel cameras; MapAnything windows scale with RAM; trainers prefer Metal (seeded CPU fallback is logged, not silent). Stage devices are written to `devices.json` / bench.
+`dashsplat doctor` reports chip, RAM (`hw.memsize`), optional MLX probe, Core ML compute units (`all` = ANE+GPU), Metal, VideoToolbox. Decode prefers `ffmpeg -hwaccel videotoolbox` with parallel cameras. MapAnything windows scale with RAM. Trainers prefer Metal (seeded CPU fallback is logged, not silent). Stage devices are written to `devices.json` / bench.
 
 ## First-run bootstrap
 
@@ -78,7 +78,7 @@ See [HW3.md](HW3.md). Auto-detect: four cams ⇒ HW3; pillars present ⇒ HW4. I
 
 `~/Library/Application Support/DashSplat/{venv,models,cache,jobs,bin}`
 
-## Expected runtime (Apple Silicon) — estimates only
+## Expected runtime (Apple Silicon), estimates only
 
 Targets for a ~1-minute four-camera event on an **M-series Max** (base chips slower):
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dashsplat CLI — TeslaCam → MapAnything → Brush/msplat 3DGS."""
+"""dashsplat CLI for Tesla Dashcam Splat for Mac (TeslaCam to MapAnything to Brush/msplat 3DGS)."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     _maybe_own_process_group()
     parser = argparse.ArgumentParser(
         prog="dashsplat",
-        description="TeslaCam → MapAnything (MLX) → 3D Gaussian Splat (Brush/msplat Metal)",
+        description="TeslaCam to MapAnything (PyTorch) to 3D Gaussian Splat (Brush/msplat Metal)",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
