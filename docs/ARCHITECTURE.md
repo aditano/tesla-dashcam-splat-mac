@@ -32,10 +32,10 @@ OpenSplat was removed (AGPL-3.0). Trainers are pluggable via `dashsplat.trainers
 | Trainer | License | Role |
 | --- | --- | --- |
 | **Brush** (default) | Apache-2.0 | Native Metal, image masks, splat cap |
-| **msplat** | Apache-2.0 | Speed option (Metal) |
+| **msplat** ([rayanht/msplat](https://github.com/rayanht/msplat)) | Apache-2.0 | Speed option (Metal). CLI name `--trainer msplat`. |
 | **seeded** | in-repo | MapAnything-point fallback for CI / no-Metal |
 
-**License clarification:** [zacsmms/mpsplat](https://github.com/zacsmms/mpsplat) is **Apache-2.0**. [iffyloop/gsplat-mps](https://github.com/iffyloop/gsplat-mps) is AGPL and is **not** used.
+**Name note:** the trainer is **msplat**, not mpsplat. [zacsmms/mpsplat](https://github.com/zacsmms/mpsplat) is a different Apache-2.0 gsplat-on-MPS project and is **not** a dependency. [iffyloop/gsplat-mps](https://github.com/iffyloop/gsplat-mps) is AGPL and is **not** used.
 
 Bootstrap installs trainers into `~/Library/Application Support/DashSplat/{venv,bin}` on first run (same pattern as models).
 
