@@ -1,8 +1,10 @@
 # DashSplat (macOS)
 
+Fan work, not affiliated with Tesla.
+
 Native macOS app that turns TeslaCam folders into high-quality **3D Gaussian Splats** on Apple Silicon (M1–M4, macOS 14+).
 
-Inspired by the browser tool [aditano/tesla-dashcam-splat](https://github.com/aditano/tesla-dashcam-splat) and Ryan Vogel’s Tesla Reality View. Ideas and patterns also draw from [R44VC0RP/dashsplat](https://github.com/R44VC0RP/dashsplat) (Apache-2.0) — credited wherever we reuse approaches (ego masks, mover filtering, per-camera timing).
+Inspired by the browser tool [aditano/tesla-dashcam-splat](https://github.com/aditano/tesla-dashcam-splat) and Ryan Vogel’s Tesla Reality View. Ideas and patterns also draw from [R44VC0RP/dashsplat](https://github.com/R44VC0RP/dashsplat) (Apache-2.0), credited wherever we reuse approaches (ego masks, mover filtering, per-camera timing).
 
 ## What it does
 
@@ -131,7 +133,7 @@ UI chrome matches the Tesla-style dark web tool; the viewer shot is a live WebGL
 
 ## License notes
 
-- App + pipeline: see repository license.
+- App + pipeline: [GNU GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Anthony DiTano.
 - MapAnything Apache weights: Apache-2.0 (`mlx-community/map-anything-apache-fp16`). NC weights: personal-use toggle only.
 - Brush / msplat / mpsplat: Apache-2.0. OpenSplat and ultralytics are **not** dependencies.
 - Credit: [R44VC0RP/dashsplat](https://github.com/R44VC0RP/dashsplat) (Apache-2.0).
