@@ -2,7 +2,18 @@
 
 Fan work, not affiliated with Tesla.
 
-Native macOS app that turns TeslaCam folders into **3D Gaussian Splats** on Apple Silicon (M1–M4, macOS 14+). Geometry uses official **MapAnything** (PyTorch on MPS or CPU). Training uses Brush or msplat when Metal is available. CI and smoke runs use the seeded trainer. Held-out bench PSNR is a geometric proxy, not photometric render quality. Real TeslaCam clips are not validated in CI.
+## Requirements
+
+- **macOS 14+** on Apple Silicon (M1–M4). App deployment target is 14.0.
+- **Firmware 2025.44.25+** for Tesla SEI sidecar telemetry in the MP4s ([teslamotors/dashcam](https://github.com/teslamotors/dashcam)). Without SEI, the pipeline still runs with a lower-quality MapAnything pose fallback.
+- **RAM:** auto-tune floors budgets at **8 GB** unified memory (`tune_for_host`). More RAM raises MapAnything window size and splat caps.
+- **Disk:** room under `~/Library/Application Support/DashSplat/` for a Python venv, trainers, and MapAnything Apache weights (multi-GB checkpoint download on first bootstrap).
+
+## Status
+
+Smoke CI and the seeded trainer path are green. There is **no real-clip benchmark** yet. Held-out `bench` PSNR is a geometric proxy on synthetic fixtures, not photometric quality on real TeslaCam footage.
+
+Native macOS app that turns TeslaCam folders into **3D Gaussian Splats** on Apple Silicon. Geometry uses official **MapAnything** (PyTorch on MPS or CPU). Training uses Brush or **msplat** when Metal is available. CI and smoke runs use the **seeded** trainer.
 
 Inspired by the browser tool [aditano/tesla-dashcam-splat](https://github.com/aditano/tesla-dashcam-splat) and Ryan Vogel’s Tesla Reality View. Ideas and patterns also draw from [R44VC0RP/dashsplat](https://github.com/R44VC0RP/dashsplat) (Apache-2.0), credited wherever we reuse approaches (ego masks, mover filtering, per-camera timing). The public name is **Tesla Dashcam Splat for Mac** (repo slug `tesla-dashcam-splat-mac`). The binary and Python package remain `DashSplat` / `dashsplat` for path compatibility.
 
@@ -13,12 +24,12 @@ Inspired by the browser tool [aditano/tesla-dashcam-splat](https://github.com/ad
 3. **Preview** (~estimate: 2 min / 1-min event on Max-class), then **Refine to full** (~estimate: 10–15 min). Stage progress + ETA in the sidebar. Results land in an in-app library.
 4. Per selected event the pipeline:
    - Detects encrypted clips / missing SEI with a clear message.
-   - Parses Tesla **SEI telemetry** (firmware 2025.44.25+, [teslamotors/dashcam](https://github.com/teslamotors/dashcam) protobuf) → **ENU** trajectory.
+   - Parses Tesla **SEI telemetry** (firmware 2025.44.25+) to an **ENU** trajectory.
    - Distance keyframes (Preview ~1/3 m max 60/cam. Full ~1/1 m max 300/cam). Skip blurry + hard turns. ~100 m tiles / 20 m overlap.
    - **MapAnything** via official PyTorch package `facebookresearch/map-anything` 1.1.4 with HF weights `facebook/map-anything-apache` (Apache-2.0), preferring MPS on Apple Silicon. Feeds HW3 intrinsics + SEI poses in 16-view multi-camera windows. NC weights are opt-in only. Falls back to a loud synthetic pointmap when the package is unavailable.
    - Masks: HW3 ego-car + skyseg-coreml + RF-DETR movers (parked cars kept). No ultralytics.
    - Per-camera color/exposure match + time-offset table.
-   - Trains with **Brush** (default, Apache-2.0 Metal) or **msplat** (speed). **seeded** fallback for CI / missing Metal.
+   - Trains with **Brush** (default, Apache-2.0 Metal) or **msplat** (speed, `pip install msplat`). **seeded** fallback for CI / missing Metal.
 
 ## Install (dev)
 
@@ -29,20 +40,23 @@ python3 -m pip install -e ".[dev]"
 # On Mac, for MapAnything (PyTorch):
 # python3 -m pip install -e ".[dev,mapanything]"
 
-# Synthetic fixtures + tests
-python3 tools/generate_synthetic_clip.py --out ../fixtures/synthetic
+# Unit tests (tracked fixture is enough for most tests)
 python3 -m pytest -q
 # expect exit code 0
 
-# CLI
+# Optional: regenerate flat SEI MP4s into a temp dir for SEI parser checks.
+# Do not write into fixtures/sample_teslacam (tracked TeslaCam-layout fixture).
+# SYNTH=$(mktemp -d) && python3 tools/generate_synthetic_clip.py --out "$SYNTH"
+
+# CLI demos use the tracked TeslaCam-layout fixture
 export PYTHONPATH=$PWD
 python3 -m dashsplat.cli list ../fixtures/sample_teslacam
-python3 -m dashsplat.cli build ../fixtures/sample_teslacam --all --tier preview --no-mlx --force-fallback-trainer --out /tmp/dashsplat-out
-python3 -m dashsplat.cli refine ../fixtures/sample_teslacam --event <ID> --no-mlx --force-fallback-trainer --out /tmp/dashsplat-out
-python3 -m dashsplat.cli bench ../fixtures/sample_teslacam --event <ID> --trainer seeded
+python3 -m dashsplat.cli build ../fixtures/sample_teslacam --all --tier preview --no-torch --force-fallback-trainer --out /tmp/dashsplat-out
+python3 -m dashsplat.cli refine ../fixtures/sample_teslacam --event <ID> --no-torch --force-fallback-trainer --out /tmp/dashsplat-out
+python3 -m dashsplat.cli bench ../fixtures/sample_teslacam --event <ID> --trainer seeded --no-torch
 ```
 
-`--no-mlx` still means “skip real MapAnything / model download” (legacy flag name). Geometry then uses the synthetic fallback.
+`--no-torch` skips real MapAnything install/download (synthetic geometry fallback). `--no-mlx` is a deprecated alias for the same switch.
 
 ### macOS app
 
@@ -80,7 +94,9 @@ Exit codes: `0` ok · `2` no events · `3` no frames · `4` encrypted / blocked 
 
 ## Trainer choice
 
-**Default: Brush (Apache-2.0, Metal)** with masks + splat cap. **msplat** is the speed option. **seeded** keeps CI/smoke green when Metal trainers are absent. OpenSplat / gsplat-mps (AGPL) are not used. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Note: **mpsplat** is Apache-2.0. **gsplat-mps** is AGPL.
+**Default: Brush (Apache-2.0, Metal)** with masks + splat cap. **msplat** ([rayanht/msplat](https://github.com/rayanht/msplat), `pip install msplat`) is the speed option and the only speed-trainer name in the CLI (`--trainer msplat`). **seeded** keeps CI/smoke green when Metal trainers are absent. OpenSplat / gsplat-mps (AGPL) are not used. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+Do not confuse **msplat** (our trainer) with **mpsplat** ([zacsmms/mpsplat](https://github.com/zacsmms/mpsplat)), a different Apache-2.0 gsplat-on-MPS project that is **not** a dependency here.
 
 ## Expected runtime (estimates)
 
@@ -106,15 +122,17 @@ docs/research/      Method notes (2026-11-22 / 2026-11-23)
 
 ## Screenshots
 
+UI chrome and smoke-pipeline viewer shots (not real TeslaCam reconstructs):
+
 ![Preview / Refine flow](docs/screenshots/app-main.png)
 
 ![Results library](docs/screenshots/app-library.png)
 
-![Splat viewer (orbit)](docs/screenshots/viewer-orbit.png)
+![Splat viewer orbit of a smoke-pipeline .ply](docs/screenshots/viewer-orbit.png)
 
 ![Ego car on SEI path](docs/screenshots/ego-vehicle-path.png)
 
-UI chrome matches the Tesla-style dark web tool. The viewer shot is a live WebGL orbit of a smoke-pipeline `.ply`. The unsigned `.app` zip is produced by the macOS CI job (`DashSplat-unsigned` artifact).
+There is **no real TeslaCam result screenshot** in this repo. Do not treat UI mocks or smoke orbits as card thumbnails of real quality. The unsigned `.app` zip is produced by the macOS CI job (`DashSplat-unsigned` artifact).
 
 ### Third-party / bundled assets
 
@@ -137,5 +155,5 @@ UI chrome matches the Tesla-style dark web tool. The viewer shot is a live WebGL
 
 - App + pipeline: [GNU GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Anthony DiTano. See [NOTICE](NOTICE).
 - MapAnything Apache weights: Apache-2.0 (`facebook/map-anything-apache` via official PyTorch package). NC weights: personal-use toggle only.
-- Brush / msplat / mpsplat: Apache-2.0. OpenSplat and ultralytics are **not** dependencies.
+- Brush and msplat: Apache-2.0. OpenSplat and ultralytics are **not** dependencies.
 - Credit: [R44VC0RP/dashsplat](https://github.com/R44VC0RP/dashsplat) (Apache-2.0).
