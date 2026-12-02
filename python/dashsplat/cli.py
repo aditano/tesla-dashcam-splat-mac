@@ -26,6 +26,28 @@ def _maybe_own_process_group() -> None:
         pass
 
 
+def add_skip_mapanything_flags(parser: argparse.ArgumentParser) -> None:
+    """Skip real MapAnything (PyTorch package / weight download).
+
+    ``--no-torch`` is the preferred name. ``--no-mlx`` remains as a deprecated alias.
+    """
+    parser.add_argument(
+        "--no-torch",
+        action="store_true",
+        help="Skip MapAnything PyTorch install/download (synthetic geometry fallback)",
+    )
+    parser.add_argument(
+        "--no-mlx",
+        action="store_true",
+        help="Deprecated alias for --no-torch",
+    )
+
+
+def skip_mapanything(args: argparse.Namespace) -> bool:
+    """True when --no-torch or deprecated --no-mlx was passed."""
+    return bool(getattr(args, "no_torch", False) or getattr(args, "no_mlx", False))
+
+
 def main(argv: list[str] | None = None) -> int:
     _maybe_own_process_group()
     parser = argparse.ArgumentParser(
@@ -45,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--out", type=Path, default=None)
         p.add_argument("--tier", choices=["preview", "full"], default="preview")
         p.add_argument("--trainer", choices=["brush", "msplat", "seeded"], default=None)
-        p.add_argument("--no-mlx", action="store_true")
+        add_skip_mapanything_flags(p)
         p.add_argument("--nc-mapanything", action="store_true", help="Personal-use CC BY-NC MapAnything (off by default)")
         p.add_argument("--force-fallback-trainer", action="store_true")
         p.add_argument("--iterations", type=int, default=None)
@@ -64,15 +86,14 @@ def main(argv: list[str] | None = None) -> int:
     p_bench.add_argument("--event", dest="event_id", default=None)
     p_bench.add_argument("--out", type=Path, default=None)
     p_bench.add_argument("--trainer", default="seeded")
-    p_bench.add_argument("--no-mlx", action="store_true")
+    add_skip_mapanything_flags(p_bench)
 
     p_boot = sub.add_parser("bootstrap", help="Install deps/models/trainers into Application Support")
     p_boot.add_argument("--support-dir", type=Path, default=None)
-    p_boot.add_argument("--no-mlx", action="store_true")
+    add_skip_mapanything_flags(p_boot)
     p_boot.add_argument("--no-model", action="store_true")
     p_boot.add_argument("--no-trainers", action="store_true")
     p_boot.add_argument("--force", action="store_true", help="Re-run even if marker version matches")
-
     p_doc = sub.add_parser("doctor", help="Report chip, RAM, MLX, Core ML, Metal, VideoToolbox")
     p_doc.add_argument("--json", action="store_true", default=True)
     p_doc.add_argument("--text", action="store_true", help="Human-readable instead of JSON")
@@ -103,9 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "bootstrap":
         from dashsplat.bootstrap import bootstrap
 
+        skip = skip_mapanything(args)
         result = bootstrap(
             support_dir=args.support_dir,
-            with_mlx=not args.no_mlx,
+            with_mlx=not skip,
             download_model=not args.no_model,
             with_trainers=not args.no_trainers,
             force=bool(getattr(args, "force", False)),
@@ -129,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
             args.folder,
             args.event_id,
             out,
-            use_mlx=not args.no_mlx,
+            use_mlx=not skip_mapanything(args),
             trainer=args.trainer,
         )
         return int(report.get("exit_code", 1))
@@ -145,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
             event_ids=args.events,
             all_events=bool(args.all),
             tier=args.tier,
-            use_mlx=not args.no_mlx,
+            use_mlx=not skip_mapanything(args),
             use_nc_mapanything=bool(getattr(args, "nc_mapanything", False)),
             force_fallback_trainer=bool(getattr(args, "force_fallback_trainer", False)),
             trainer_name=getattr(args, "trainer", None),

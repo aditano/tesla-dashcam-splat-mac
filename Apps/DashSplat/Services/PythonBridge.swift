@@ -238,8 +238,15 @@ final class PythonBridge {
         if ProcessInfo.processInfo.environment["DASHSPLAT_FORCE_SEEDED"] == "1" {
             args.append(contentsOf: ["--force-fallback-trainer", "--trainer", "seeded"])
         }
-        if ProcessInfo.processInfo.environment["DASHSPLAT_NO_MLX"] == "1" {
-            args.append("--no-mlx")
+        if ProcessInfo.processInfo.environment["DASHSPLAT_NO_TORCH"] == "1"
+            || ProcessInfo.processInfo.environment["DASHSPLAT_NO_MLX"] == "1"
+        {
+            // Prefer --no-torch. Keep --no-mlx when only the legacy env is set.
+            if ProcessInfo.processInfo.environment["DASHSPLAT_NO_TORCH"] == "1" {
+                args.append("--no-torch")
+            } else {
+                args.append("--no-mlx")
+            }
         }
         for id in eventIDs {
             args.append(contentsOf: ["--event", id])

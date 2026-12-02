@@ -60,7 +60,7 @@ jobs:
           python3 -m dashsplat.cli doctor > doctor.json
           EID=$(python3 -m dashsplat.cli list fixtures/sample_teslacam --json | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
           BENCH_OUT="$(mktemp -d "${TMPDIR:-/tmp}/dashsplat-bench.XXXXXX")"
-          python3 -m dashsplat.cli bench fixtures/sample_teslacam --event "$EID" --trainer seeded --no-mlx --out "$BENCH_OUT" | tee bench_out.jsonl
+          python3 -m dashsplat.cli bench fixtures/sample_teslacam --event "$EID" --trainer seeded --no-torch --out "$BENCH_OUT" | tee bench_out.jsonl
           bcode=${PIPESTATUS[0]}
           echo "bench_exit_code=$bcode"
           test -f "$BENCH_OUT/bench.json" && cat "$BENCH_OUT/bench.json"
